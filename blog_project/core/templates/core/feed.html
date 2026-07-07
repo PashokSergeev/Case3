@@ -1,0 +1,50 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h2>Ваша лента</h2>
+
+{% if posts_with_access %}
+  {% for item in posts_with_access %}
+    {% with post=item.post has_access=item.has_access %}
+    
+    <div style="border:1px solid #ddd; padding:12px; margin:12px 0; border-radius:6px; background:#fff; {% if not has_access and post.visibility == 'request_only' %}opacity:0.85;{% endif %}">
+      <h3><a href="{% url 'post_detail' post.pk %}">{{ post.title }}</a></h3>
+      
+      <p style="color:#555; margin:4px 0;">
+        <a href="{% url 'author_posts' post.author.pk %}" style="color:#2196F3; text-decoration:none; font-weight:500;">{{ post.author.username }}</a>
+        {% if post.author != user and user.is_authenticated %}
+          {% if post.author.id in followed_ids %}
+            <a href="{% url 'toggle_follow' post.author.pk %}?next=feed" 
+               style="margin-left:8px; padding:2px 8px; background:#e0e0e0; color:#c62828; text-decoration:none; border-radius:3px; font-size:0.85em;">
+              Вы подписаны
+            </a>
+          {% else %}
+            <a href="{% url 'toggle_follow' post.author.pk %}?next=feed" 
+               style="margin-left:8px; padding:2px 8px; background:#2196F3; color:#fff; text-decoration:none; border-radius:3px; font-size:0.85em;">
+              Подписаться
+            </a>
+          {% endif %}
+        {% endif %}
+        | {{ post.created_at|date:"d.m.Y H:i" }}
+        {% if post.visibility == 'request_only' %}
+          <span style="margin-left:8px; padding:2px 6px; background:#ff9800; color:#fff; border-radius:3px; font-size:0.8em;">Только по запросу</span>
+        {% endif %}
+      </p>
+      
+      {% if has_access %}
+        <p>{{ post.content|truncatewords:30 }}</p>
+      {% else %}
+        <p style="color:#666; font-style:italic; padding:10px; background:#fff3e0; border-radius:4px;">
+          Содержимое скрыто. Нажмите, чтобы запросить доступ.
+        </p>
+      {% endif %}
+      
+      <p>Теги: {% for tag in post.tags.all %}<a href="{% url 'public_posts' %}?tag={{ tag.name }}">#{{ tag.name }}</a> {% endfor %}</p>
+    </div>
+    {% endwith %}
+  {% endfor %}
+{% else %}
+  <p style="padding:20px; text-align:center; color:#666;">
+    Вы пока не подписаны ни на кого. Перейдите в <a href="{% url 'public_posts' %}">публичные посты</a>.
+  </p>
+{% endif %}
+{% endblock %}

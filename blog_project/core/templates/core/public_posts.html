@@ -1,0 +1,69 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h2>Публичные посты</h2>
+
+<div style="margin-bottom: 20px; display:flex; gap:15px; align-items:center; flex-wrap:wrap;">
+  <form method="get" style="display:inline;">
+    <label>Сортировка:</label>
+    <select name="sort" onchange="this.form.submit()">
+      <option value="-created_at" {% if request.GET.sort == '-created_at' or not request.GET.sort %}selected{% endif %}>Сначала новые</option>
+      <option value="created_at" {% if request.GET.sort == 'created_at' %}selected{% endif %}>Сначала старые</option>
+      <option value="title" {% if request.GET.sort == 'title' %}selected{% endif %}>По названию (А-Я)</option>
+      <option value="-title" {% if request.GET.sort == '-title' %}selected{% endif %}>По названию (Я-А)</option>
+    </select>
+    {% if current_tag %}<input type="hidden" name="tag" value="{{ current_tag }}">{% endif %}
+  </form>
+  
+  {% if current_tag %}
+    <span>Фильтр: <b>#{{ current_tag }}</b> <a href="{% url 'public_posts' %}?sort={{ request.GET.sort }}">Сбросить</a></span>
+  {% endif %}
+</div>
+
+{% if posts_with_access %}
+  {% for item in posts_with_access %}
+    {% with post=item.post has_access=item.has_access %}
+    
+    <div style="border:1px solid #eee; padding:12px; margin:10px 0; border-radius:6px; background:#fafafa; {% if not has_access and post.visibility == 'request_only' %}opacity:0.85;{% endif %}">
+      <h3><a href="{% url 'post_detail' post.pk %}">{{ post.title }}</a></h3>
+      
+      <p style="color:#555; margin:4px 0;">
+        <a href="{% url 'author_posts' post.author.pk %}" style="color:#2196F3; text-decoration:none; font-weight:500;">{{ post.author.username }}</a>
+        {% if post.author != user and user.is_authenticated %}
+          {% if post.author.id in followed_ids %}
+            <a href="{% url 'toggle_follow' post.author.pk %}?next=public_posts" 
+               style="margin-left:8px; padding:2px 8px; background:#e0e0e0; color:#c62828; text-decoration:none; border-radius:3px; font-size:0.85em;">
+              Вы подписаны
+            </a>
+          {% else %}
+            <a href="{% url 'toggle_follow' post.author.pk %}?next=public_posts" 
+               style="margin-left:8px; padding:2px 8px; background:#2196F3; color:#fff; text-decoration:none; border-radius:3px; font-size:0.85em;">
+              Подписаться
+            </a>
+          {% endif %}
+        {% endif %}
+        | {{ post.created_at|date:"d.m.Y H:i" }}
+        {% if post.visibility == 'request_only' %}
+          <span style="margin-left:8px; padding:2px 6px; background:#ff9800; color:#fff; border-radius:3px; font-size:0.8em;">Только по запросу</span>
+        {% endif %}
+      </p>
+      
+      {% if has_access %}
+        <p>{{ post.content|truncatewords:25 }}</p>
+      {% else %}
+        <p style="color:#666; font-style:italic; padding:10px; background:#fff3e0; border-radius:4px;">
+          Содержимое скрыто. Пост доступен только по запросу у автора.
+        </p>
+        <a href="{% url 'post_detail' post.pk %}" 
+           style="display:inline-block; margin-top:8px; padding:6px 12px; background:#2196F3; color:#fff; text-decoration:none; border-radius:4px; font-size:0.9em;">
+          Запросить доступ
+        </a>
+      {% endif %}
+      
+      <p style="margin-top:10px;">Теги: {% for tag in post.tags.all %}<a href="{% url 'public_posts' %}?tag={{ tag.name }}&sort={{ request.GET.sort }}">#{{ tag.name }}</a> {% endfor %}</p>
+    </div>
+    {% endwith %}
+  {% endfor %}
+{% else %}
+  <p style="text-align:center; color:#777;">Постов не найдено.</p>
+{% endif %}
+{% endblock %}

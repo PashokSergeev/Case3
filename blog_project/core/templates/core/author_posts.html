@@ -1,0 +1,73 @@
+{% extends "core/base.html" %}
+{% block content %}
+{# Шапка профиля #}
+<div style="background:linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:#fff; padding:20px; border-radius:8px; margin-bottom:20px;">
+  <div style="display:flex; align-items:center; gap:15px; flex-wrap:wrap;">
+    <div style="width:60px; height:60px; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.5em; color:#667eea; font-weight:bold;">
+      {{ author.username|slice:":2"|upper }}
+    </div>
+    <div>
+      <h2 style="margin:0; font-size:1.4em;">@{{ author.username }}</h2>
+      <p style="margin:4px 0 0 0; opacity:0.9;">
+        {{ stats.total_posts }} постов | 
+        {{ stats.followers_count }} подписч. |
+        {% if is_own_profile %}
+          <span style="background:#4CAF50; padding:2px 8px; border-radius:3px; font-size:0.9em;">Это вы</span>
+        {% elif user.is_authenticated %}
+          {% if stats.is_following %}
+            <a href="{% url 'toggle_follow' author.pk %}?next=author_posts&author_id={{ author.pk }}" 
+               style="color:#fff; text-decoration:underline; background:rgba(255,255,255,0.2); padding:2px 6px; border-radius:3px;">
+              Вы подписаны (отписаться)
+            </a>
+          {% else %}
+            <a href="{% url 'toggle_follow' author.pk %}?next=author_posts&author_id={{ author.pk }}" 
+               style="color:#fff; text-decoration:underline; background:rgba(255,255,255,0.2); padding:2px 6px; border-radius:3px;">
+              Подписаться
+            </a>
+          {% endif %}
+        {% endif %}
+      </p>
+    </div>
+  </div>
+</div>
+
+{# Список постов #}
+<h3>Посты @{{ author.username }}</h3>
+
+{% if posts_with_access %}
+  {% for item in posts_with_access %}
+    {% with post=item.post has_access=item.has_access %}
+    <div style="border:1px solid #eee; padding:12px; margin:10px 0; border-radius:6px; background:#fafafa; {% if not has_access and post.visibility == 'request_only' %}opacity:0.85;{% endif %}">
+      <h3><a href="{% url 'post_detail' post.pk %}">{{ post.title }}</a></h3>
+      
+      <p style="color:#555; margin:4px 0; font-size:0.9em;">
+        {{ post.created_at|date:"d.m.Y H:i" }}
+        {% if post.visibility == 'request_only' %}
+          <span style="margin-left:8px; padding:2px 6px; background:#ff9800; color:#fff; border-radius:3px; font-size:0.8em;">Только по запросу</span>
+        {% endif %}
+      </p>
+      
+      {% if has_access %}
+        {# Полный контент #}
+        <p>{{ post.content|truncatewords:25 }}</p>
+      {% else %}
+        {# Превью скрытого поста #}
+        <p style="color:#666; font-style:italic; padding:10px; background:#fff3e0; border-radius:4px;">
+          Содержимое скрыто. Откройте пост, чтобы запросить доступ.
+        </p>
+      {% endif %}
+      
+      <p style="margin-top:10px;">Теги: {% for tag in post.tags.all %}<a href="{% url 'public_posts' %}?tag={{ tag.name }}">#{{ tag.name }}</a> {% endfor %}</p>
+    </div>
+    {% endwith %}
+  {% endfor %}
+{% else %}
+  <p style="text-align:center; color:#777; padding:30px;">
+    {% if is_own_profile %}
+      У вас пока нет постов. <a href="{% url 'post_create' %}" style="color:#2196F3;">Создать первый пост</a>
+    {% else %}
+      @{{ author.username }} пока не опубликовал публичных постов.
+    {% endif %}
+  </p>
+{% endif %}
+{% endblock %}

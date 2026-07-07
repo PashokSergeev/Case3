@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Блог</title>
+</head>
+<body style="margin:0; font-family:system-ui, sans-serif; background:#f8f9fa;">
+  <nav style="padding:10px 20px; background:#fff; border-bottom:1px solid #ddd; margin-bottom:20px;">
+    <a href="{% url 'feed' %}" style="margin-right:15px; text-decoration:none; color:#333; font-weight:500;">Лента</a>
+    <a href="{% url 'public_posts' %}" style="margin-right:15px; text-decoration:none; color:#333; font-weight:500;">Публичные</a>
+    
+    {% if user.is_authenticated %}
+      <a href="{% url 'post_create' %}" style="margin-right:15px; text-decoration:none; color:#333;">Новый пост</a>
+      <a href="{% url 'my_posts' %}" style="margin-right:15px; text-decoration:none; color:#2196F3; font-weight:500;">{{ user.username }} (мои посты)</a>
+      <form method="post" action="{% url 'logout' %}" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit" style="background:none; border:none; color:#666; cursor:pointer; text-decoration:underline;">Выйти</button>
+      </form>
+    {% else %}
+      <a href="{% url 'login' %}" style="margin-right:15px; text-decoration:none; color:#333;">Войти</a>
+      <a href="{% url 'register' %}" style="text-decoration:none; color:#333;">Регистрация</a>
+    {% endif %}
+  </nav>
+
+  <div style="max-width:800px; margin:0 auto; padding:0 15px;">
+    {% block content %}
+    {% endblock %}
+  </div>
+</body>
+</html>

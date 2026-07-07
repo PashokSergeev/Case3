@@ -1,0 +1,132 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h2>{{ post.title }}</h2>
+<p>
+  <small>
+    <a href="{% url 'author_posts' post.author.pk %}" style="color:#2196F3; text-decoration:none; font-weight:500;">{{ post.author.username }}</a>
+    
+    {# Кнопка подписки #}
+    {% if post.author != user and user.is_authenticated %}
+      {% if is_following_author %}
+        <a href="{% url 'toggle_follow' post.author.pk %}?next=post_detail&post={{ post.pk }}&author_id={{ post.author.pk }}" 
+           style="margin-left:8px; padding:2px 8px; background:#e0e0e0; color:#c62828; text-decoration:none; border-radius:3px; font-size:0.85em;">
+          Вы подписаны (отписаться)
+        </a>
+      {% else %}
+        <a href="{% url 'toggle_follow' post.author.pk %}?next=post_detail&post={{ post.pk }}&author_id={{ post.author.pk }}" 
+           style="margin-left:8px; padding:2px 8px; background:#2196F3; color:#fff; text-decoration:none; border-radius:3px; font-size:0.85em;">
+          Подписаться
+        </a>
+      {% endif %}
+    {% endif %}
+    
+    | {{ post.created_at|date:"d.m.Y H:i" }}
+    {% if post.visibility == 'request_only' %}
+      <span style="margin-left:8px; padding:2px 6px; background:#ff9800; color:#fff; border-radius:3px; font-size:0.8em;">Только по запросу</span>
+    {% endif %}
+  </small>
+</p>
+
+{# Основной контент #}
+{% if can_view_content %}
+  <div style="margin:20px 0; line-height:1.6;">
+    {{ post.content|linebreaks }}
+  </div>
+  
+  <p>Теги: {% for t in post.tags.all %}
+    <a href="{% url 'public_posts' %}?tag={{ t.name }}">#{{ t.name }}</a>{% endfor %}</p>
+{% else %}
+  <div style="margin:20px 0; padding:20px; background:#fff3e0; border-left:4px solid #ff9800; border-radius:6px;">
+    <p style="margin:0 0 15px 0; font-size:1.1em;"><strong>Содержимое скрыто</strong></p>
+    <p style="color:#666; margin-bottom:15px;">
+      Этот пост доступен только по запросу. Нажмите кнопку ниже, чтобы автор рассмотрел ваш запрос на доступ.
+    </p>
+    
+    {% if user.is_authenticated %}
+      {% if has_approved_access %}
+        <p style="color:green; background:#e8f5e9; padding:10px; border-radius:4px;">
+          Доступ подтверждён автором. <a href="" onclick="location.reload(); return false;">Обновить страницу</a>
+        </p>
+      {% elif has_pending_request %}
+        <p style="background:#e3f2fd; padding:10px; border-radius:4px;">
+          Запрос отправлен. Ожидайте подтверждения от автора.
+        </p>
+      {% else %}
+        <a href="{% url 'request_access' post.pk %}" 
+           style="display:inline-block; padding:10px 20px; background:#2196F3; color:#fff; text-decoration:none; border-radius:4px; font-weight:500;">
+          Запросить доступ к посту
+        </a>
+      {% endif %}
+    {% else %}
+      <p>
+        <a href="{% url 'login' %}?next={{ request.path }}" style="color:#2196F3;">Войдите</a> или 
+        <a href="{% url 'register' %}" style="color:#2196F3;">зарегистрируйтесь</a>, чтобы запросить доступ.
+      </p>
+    {% endif %}
+  </div>
+  
+  <p style="margin-top:15px;">Теги: {% for t in post.tags.all %}
+    <a href="{% url 'public_posts' %}?tag={{ t.name }}">#{{ t.name }}</a>{% endfor %}</p>
+{% endif %}
+
+{# Управление постом (для автора) #}
+{% if is_author %}
+  <div style="background:#e3f2fd; padding:12px; border-radius:6px; margin:20px 0;">
+    <p style="margin:0 0 10px 0;"><strong>Управление постом</strong></p>
+    <a href="{% url 'post_edit' post.pk %}" style="margin-right:10px; color:#1976D2;">Редактировать</a>
+    <a href="{% url 'post_delete' post.pk %}" style="color:#d32f2f;">Удалить</a>
+    
+    {% if post.visibility == 'request_only' %}
+      <hr style="margin:12px 0; border:0; border-top:1px solid #bbdefb;">
+      <small>Запросы на доступ:</small><br>
+      
+      {% if pending_requests %}
+        {% for req in pending_requests %}
+          <div style="margin:5px 0; padding:8px; background:#fff; border-radius:3px; display:flex; justify-content:space-between; align-items:center;">
+            <span>{{ req.user.username }} <small style="color:#666;">({{ req.created_at|date:"d.m H:i" }})</small></span>
+            <a href="{% url 'approve_access' req.pk %}" 
+               style="padding:4px 12px; background:#4CAF50; color:#fff; text-decoration:none; border-radius:3px; font-size:0.9em;">
+              Подтвердить
+            </a>
+          </div>
+        {% endfor %}
+      {% else %}
+        <small style="color:#666;">Нет новых запросов</small>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endif %}
+
+{# Комментарии #}
+{% if can_view_content %}
+  <h3 style="margin-top:30px;">Комментарии ({{ comments.count }})</h3>
+  
+  {% for c in comments %}
+    <div style="border:1px solid #ddd; padding:8px; margin:5px 0; border-radius:4px; background:#fafafa;">
+      <b>{{ c.author.username }}</b>: {{ c.content|linebreaks }}<br>
+      <small style="color:#666;">{{ c.created_at|date:"d.m.Y H:i" }}</small>
+    </div>
+  {% empty %}
+    <p style="color:#666;">Пока нет комментариев. Будьте первым!</p>
+  {% endfor %}
+  
+  {% if user.is_authenticated %}
+    <form method="post" style="margin-top:20px; padding:15px; background:#f5f5f5; border-radius:6px;">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" style="padding:8px 16px; background:#2196F3; color:#fff; border:none; border-radius:4px; cursor:pointer;">
+        Отправить комментарий
+      </button>
+    </form>
+  {% else %}
+    <p style="margin-top:15px; color:#666;">
+      <a href="{% url 'login' %}?next={{ request.path }}">Войдите</a>, чтобы оставить комментарий.
+    </p>
+  {% endif %}
+{% else %}
+  <p style="margin-top:30px; color:#666; font-style:italic;">
+    Комментарии доступны только после получения доступа к посту.
+  </p>
+{% endif %}
+
+{% endblock %}
